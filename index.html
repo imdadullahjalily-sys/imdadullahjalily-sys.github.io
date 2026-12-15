@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mera Khata</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f6b47">
+<style>
+:root{color-scheme:light;--bg:#f2f6f3;--card:#fff;--ink:#14261d;--mute:#5d7066;--line:#cfddd4;--main:#0f6b47;--on:#fff;--red:#b3362b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1a15;--card:#17261f;--ink:#e6f0ea;--mute:#98ada1;--line:#2b4035;--main:#4cc38f;--on:#08140e;--red:#ff8b7e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1a15;--card:#17261f;--ink:#e6f0ea;--mute:#98ada1;--line:#2b4035;--main:#4cc38f;--on:#08140e;--red:#ff8b7e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1{margin:0 0 12px;font:700 26px Georgia,serif;color:var(--main)}
+nav{display:flex;gap:6px;margin-bottom:12px}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+input,select,textarea{width:100%;margin-bottom:8px}
+nav button{flex:1}
+button.on,button.go{background:var(--main);color:var(--on);border-color:var(--main);font-weight:600}
+.go{width:100%}
+.sum{display:grid;grid-template-columns:1fr 1fr;border-top:3px double var(--main);border-bottom:3px double var(--main);margin-bottom:14px}
+.sum div{padding:8px 4px;color:var(--mute);font-size:14px}
+.sum b{display:block;font-size:21px;color:var(--ink)}
+.row{border-bottom:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}
+.row small{color:var(--mute);display:block}
+.row button{padding:4px 10px;font-size:14px;margin:6px 6px 0 0}
+img{max-width:100%;border-radius:8px;display:block}
+#msg{color:var(--red);min-height:1.4em;margin:8px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Mera Khata</h1>
+<div id="msg" role="status">Load ho raha hai…</div>
+<section id="login" hidden>
+<input id="em" type="email" placeholder="Email">
+<input id="pw" type="password" placeholder="Password (kam se kam 6)">
+<button class="go" id="in">Login</button>
+<p><button id="up">Naya account banao</button> <button id="fp">Password bhool gaye</button></p>
+</section>
+<div id="app" hidden>
+<nav>
+<button data-t="money" class="on">Hisaab</button>
+<button data-t="note">Notes</button>
+<button data-t="photo">Photos</button>
+</nav>
+
+<section id="money">
+<div class="sum">
+<div>Income<b id="sIn">₹0</b></div><div>Kharcha<b id="sOut">₹0</b></div>
+<div>Mujhe dena hai<b id="sOwe">₹0</b></div><div>Mujhe lena hai<b id="sGet">₹0</b></div>
+<div>Haath mein hona chahiye<b id="sBal">₹0</b></div>
+</div>
+<select id="kind">
+<option value="in">Income (paisa aaya)</option>
+<option value="out">Kharcha</option>
+<option value="owe">Qarz liya (mujhe lautana hai)</option>
+<option value="get">Qarz diya (mujhe wapas lena hai)</option>
+</select>
+<input id="amt" type="number" inputmode="decimal" min="1" placeholder="Raqam (₹)">
+<input id="what" placeholder="Kis liye / kiska naam">
+<input id="date" type="date">
+<button class="go" id="addM">Entry save karo</button>
+<div id="lMoney"></div>
+</section>
+
+<section id="note" hidden>
+<input id="nTitle" placeholder="Title">
+<textarea id="nBody" rows="5" placeholder="Yahan likho"></textarea>
+<button class="go" id="addN">Note save karo</button>
+<div id="lNote"></div>
+</section>
+
+<section id="photo" hidden>
+<input id="pName" placeholder="Photo ka naam">
+<input id="pFile" type="file" accept="image/*">
+<button class="go" id="addP">Photo save karo</button>
+<div id="lPhoto"></div>
+</section>
+<p><button id="out">Logout</button></p>
+</div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyCquqp02FpiqeYImkMOd9sad4mtfMWFPPU",authDomain:"mera-khata-3e631.firebaseapp.com",projectId:"mera-khata-3e631",appId:"1:476492609397:web:cb9313ce72d6244886853c"});
+const auth=firebase.auth(),db=firebase.firestore();
+db.enablePersistence().catch(()=>{});
+const $=id=>document.getElementById(id),msg=t=>$('msg').textContent=t;
+const names={in:'Income',out:'Kharcha',owe:'Qarz liya',get:'Qarz diya'};
+const rs=n=>'₹'+n.toLocaleString('en-IN');
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+$('date').value=today();
+let col,stop;
+const fail=e=>msg('Nahi hua: '+e.message);
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['money','note','photo'].forEach(t=>$(t).hidden=t!==b.dataset.t);
+});
+const cred=()=>[$('em').value.trim(),$('pw').value];
+$('in').onclick=()=>{msg('');auth.signInWithEmailAndPassword(...cred()).catch(fail)};
+$('up').onclick=()=>{msg('');auth.createUserWithEmailAndPassword(...cred()).catch(fail)};
+$('fp').onclick=()=>auth.sendPasswordResetEmail(cred()[0]).then(()=>msg('Email check karo (spam bhi).')).catch(fail);
+$('out').onclick=()=>auth.signOut();
+auth.onAuthStateChanged(u=>{
+  if(stop)stop();
+  ['lMoney','lNote','lPhoto'].forEach(i=>$(i).replaceChildren());
+  $('login').hidden=!!u;$('app').hidden=!u;$('pw').value='';msg('');
+  if(!u)return;
+  col=db.collection('users').doc(u.uid).collection('items');
+  stop=col.onSnapshot(s=>render(s.docs),fail);
+});
+function el(tag,text){const e=document.createElement(tag);if(text!=null)e.textContent=text;return e}
+function btn(row,label,fn){const b=el('button',label);b.onclick=fn;row.append(b)}
+function delBtn(row,id){
+  let sure=false;
+  btn(row,'Delete',e=>{if(!sure){sure=true;e.target.textContent='Pakka? Dobara dabao';return}col.doc(id).delete().catch(fail)});
+}
+function render(docs){
+  const all=docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);
+  const t={in:0,out:0,owe:0,get:0};
+  ['lMoney','lNote','lPhoto'].forEach(i=>$(i).replaceChildren());
+  for(const x of all){
+    const row=el('div');row.className='row';
+    if(x.type==='money'){
+      const loan=x.kind==='owe'||x.kind==='get';
+      if(!(loan&&x.done))t[x.kind]+=x.amt;
+      row.append(el('b',rs(x.amt)+'  '+names[x.kind]+(x.done?' (chukta)':'')),el('small',[x.date,x.what].filter(Boolean).join(', ')));
+      if(loan)btn(row,x.done?'Wapas baqi karo':'Chukta ho gaya',()=>col.doc(x.id).update({done:!x.done}).catch(fail));
+      $('lMoney').append(row);
+    }else if(x.type==='note'){
+      const body=el('div',x.body);body.style.whiteSpace='pre-wrap';
+      row.append(el('b',x.title||'Note'),body,el('small',x.date));$('lNote').append(row);
+    }else{
+      const img=el('img');img.src=x.img;img.alt=x.title||'Photo';
+      row.append(el('b',x.title||'Photo'),img,el('small',x.date));$('lPhoto').append(row);
+    }
+    delBtn(row,x.id);
+  }
+  $('sIn').textContent=rs(t.in);$('sOut').textContent=rs(t.out);
+  $('sOwe').textContent=rs(t.owe);$('sGet').textContent=rs(t.get);
+  $('sBal').textContent=rs(t.in-t.out+t.owe-t.get);
+}
+const save=o=>{msg('');col.add({at:Date.now(),date:today(),...o}).catch(fail)};
+$('addM').onclick=()=>{
+  const amt=Number($('amt').value);
+  if(!(amt>0))return msg('Pehle sahi raqam likho.');
+  save({type:'money',kind:$('kind').value,amt,what:$('what').value.trim(),date:$('date').value||today()});
+  $('amt').value=$('what').value='';
+};
+$('addN').onclick=()=>{
+  const title=$('nTitle').value.trim(),body=$('nBody').value.trim();
+  if(!title&&!body)return msg('Note khali hai.');
+  save({type:'note',title,body});$('nTitle').value=$('nBody').value='';
+};
+$('addP').onclick=async()=>{
+  const f=$('pFile').files[0];
+  if(!f)return msg('Pehle photo chuno.');
+  try{
+    const bm=await createImageBitmap(f),c=document.createElement('canvas');
+    let size=1200,img;
+    do{
+      const k=Math.min(1,size/Math.max(bm.width,bm.height));
+      c.width=bm.width*k;c.height=bm.height*k;
+      c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+      img=c.toDataURL('image/jpeg',0.7);size*=0.8;
+    }while(img.length>700000);
+    save({type:'photo',img,title:$('pName').value.trim()});
+    $('pFile').value=$('pName').value='';
+  }catch(e){fail(e)}
+};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
