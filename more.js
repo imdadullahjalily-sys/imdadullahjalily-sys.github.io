@@ -53,3 +53,4 @@ $('addR').onclick=()=>{
     what:$('rWhat').value.trim(),day,last:day>=td?monthAdd(cm,-1):cm,at:Date.now()}).then(runRecur).catch(fail);
   $('rAmt').value=$('rWhat').value=$('rDay').value='';msg('');
 };
+document.head.append(Object.assign(document.createElement('script'),{src:'safe.js'}));
