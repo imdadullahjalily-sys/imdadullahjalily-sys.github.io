@@ -57,3 +57,4 @@ document.head.append(Object.assign(document.createElement('script'),{src:'safe.j
 document.head.append(Object.assign(document.createElement('script'),{src:'reports.js'}));
 document.head.append(Object.assign(document.createElement('script'),{src:'notes.js'}));
 document.head.append(Object.assign(document.createElement('script'),{src:'vault.js'}));
+document.head.append(Object.assign(document.createElement('script'),{src:'vaultbackup.js'}));
