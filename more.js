@@ -55,3 +55,5 @@ $('addR').onclick=()=>{
 };
 document.head.append(Object.assign(document.createElement('script'),{src:'safe.js'}));
 document.head.append(Object.assign(document.createElement('script'),{src:'reports.js'}));
+document.head.append(Object.assign(document.createElement('script'),{src:'notes.js'}));
+document.head.append(Object.assign(document.createElement('script'),{src:'vault.js'}));
