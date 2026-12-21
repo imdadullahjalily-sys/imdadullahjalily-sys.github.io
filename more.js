@@ -54,3 +54,4 @@ $('addR').onclick=()=>{
   $('rAmt').value=$('rWhat').value=$('rDay').value='';msg('');
 };
 document.head.append(Object.assign(document.createElement('script'),{src:'safe.js'}));
+document.head.append(Object.assign(document.createElement('script'),{src:'reports.js'}));
